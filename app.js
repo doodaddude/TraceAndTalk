@@ -353,21 +353,52 @@
   function playStickerSound(emoji, name) {
     const n = (name || "").toLowerCase();
     let file = "sweet_pop";
-    if (["🦖","🦕","🦁","🐯","🐻"].includes(emoji) || n.includes("rex") || n.includes("lion")) file = "roar";
-    else if (["🐶","🦊"].includes(emoji) || n.includes("dog") || n.includes("puppy")) file = "bark";
+    // 1. Animals, Dinosaurs & Insects
+    if (["🦖","🦕","🦁","🐯"].includes(emoji) || n.includes("rex") || n.includes("bronto") || n.includes("lion") || n.includes("tiger")) file = "roar";
+    else if (["🐻","🐼"].includes(emoji) || n.includes("panda") || (n.includes("bear") && !n.includes("stuffed"))) file = "bear_growl";
+    else if (["🐶","🦊"].includes(emoji) || n.includes("dog") || n.includes("puppy") || n.includes("fox")) file = "bark";
     else if (emoji === "🐱" || n.includes("cat") || n.includes("kitty")) file = "meow";
-    else if (emoji === "🐸") file = "frog";
-    else if (["🐧","🦉","🐦","🦋","🐝","🐞"].includes(emoji)) file = "chirp";
-    else if (emoji === "🐵") file = "monkey";
-    else if (["🚗","🏎️","🚕","🚜"].includes(emoji)) file = "car_honk";
-    else if (["🚒","🚓","🚑"].includes(emoji)) file = "siren";
-    else if (emoji === "🚂") file = "train_whistle";
-    else if (["🚲","🛴","🛹"].includes(emoji)) file = "bicycle_bell";
-    else if (["🚀","🛸","✈️","🚁"].includes(emoji)) file = "rocket_swoosh";
-    else if (["🌟","✨","🪄","🌈","☀️","🌙","🌸","🌻","🍀","💎","👑"].includes(emoji)) file = "magic_twinkle";
-    else if (emoji === "🎸") file = "guitar_strum";
-    else if (["🍎","🍓","🍉","🥕","🍿","🍪"].includes(emoji)) file = "crunch";
-    else if (["⚽️","🏀","⚾️","🎾"].includes(emoji)) file = "sports_bounce";
+    else if (emoji === "🦄" || n.includes("unicorn")) file = "unicorn_chime";
+    else if (emoji === "🐰" || n.includes("bunny") || n.includes("rabbit")) file = "bunny_hop";
+    else if (["🐨","🦔"].includes(emoji) || n.includes("koala") || n.includes("hedgehog")) file = "koala_squeak";
+    else if (emoji === "🐸" || n.includes("frog")) file = "frog";
+    else if (emoji === "🐵" || n.includes("monkey")) file = "monkey";
+    else if (emoji === "🐧" || n.includes("penguin")) file = "penguin_honk";
+    else if (emoji === "🦉" || n.includes("owl")) file = "owl_hoot";
+    else if (emoji === "🐦" || n.includes("bird")) file = "chirp";
+    else if (emoji === "🐬" || n.includes("dolphin")) file = "dolphin_click";
+    else if (emoji === "🐳" || n.includes("whale")) file = "whale_song";
+    else if (emoji === "🐙" || n.includes("octopus")) file = "octopus_splash";
+    else if (emoji === "🐢" || n.includes("turtle")) file = "turtle_plop";
+    else if (emoji === "🐝" || n.includes("bee")) file = "bee_buzz";
+    else if (emoji === "🦋" || n.includes("butterfly")) file = "butterfly_flutter";
+    else if (emoji === "🐞" || n.includes("ladybug")) file = "ladybug_chirp";
+    else if (emoji === "🐘" || n.includes("elephant")) file = "trumpet";
+    // 2. Vehicles & Space
+    else if (["🚗","🏎️","🚕"].includes(emoji) || n.includes("car") || n.includes("taxi")) file = "car_honk";
+    else if (emoji === "🚜" || n.includes("tractor")) file = "tractor_chug";
+    else if (["🚒","🚓","🚑"].includes(emoji) || n.includes("siren") || n.includes("police") || n.includes("ambulance")) file = "siren";
+    else if (emoji === "🚂" || n.includes("train")) file = "train_whistle";
+    else if (["🚲","🛴"].includes(emoji) || n.includes("bicycle") || n.includes("scooter")) file = "bicycle_bell";
+    else if (emoji === "🛹" || n.includes("skateboard")) file = "skateboard_roll";
+    else if (emoji === "🚁" || n.includes("helicopter")) file = "helicopter_whir";
+    else if (["🚀","✈️","✈"].includes(emoji) || n.includes("rocket") || n.includes("plane")) file = "rocket_swoosh";
+    else if (["🛸","🪐"].includes(emoji) || n.includes("ufo") || n.includes("saturn")) file = "ufo_warble";
+    else if (["⛵️","⛵","🚤"].includes(emoji) || n.includes("boat")) file = "boat_horn";
+    // 3. Magic, Nature & Weather
+    else if (emoji === "🔥" || n.includes("fire")) file = "fire_crackle";
+    else if (["⚡️","⚡"].includes(emoji) || n.includes("lightning")) file = "thunder_zap";
+    else if (["🌸","🌻","🍀","🍄","🌴","☀️","☀","🌙"].includes(emoji)) file = "wind_chime";
+    else if (["🌟","✨","🪄","🌈","💎","👑"].includes(emoji)) file = "magic_twinkle";
+    else if (emoji === "🎸" || n.includes("guitar")) file = "guitar_strum";
+    // 4. Foods & Treats
+    else if (["🍎","🍓","🍉","🥕","🍿","🍪","🍟"].includes(emoji)) file = "crunch";
+    else if (emoji === "🎂" || n.includes("birthday")) file = "party_horn";
+    // 5. Sports, Toys & Fun
+    else if (["⚽️","⚽","🏀","⚾️","⚾","🎾"].includes(emoji)) file = "sports_bounce";
+    else if (emoji === "🎈" || n.includes("balloon")) file = "balloon_pop";
+    else if (emoji === "🎁" || n.includes("gift")) file = "party_horn";
+    else if (["🧸","🎨"].includes(emoji) || n.includes("stuffed") || n.includes("palette")) file = "squeaky_toy";
     try {
       if (activeAudio) { activeAudio.pause(); activeAudio.currentTime = 0; }
       activeAudio = new Audio(`assets/audio/${file}.wav`);
