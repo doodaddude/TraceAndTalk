@@ -120,6 +120,8 @@
         <div class="glass-pill coverage-pill" id="trace-pct" aria-live="polite">0%</div>
         <div class="tracing-top-right">
           <button type="button" id="btn-trace-restart" class="glass-circle-btn" aria-label="Restart tracing" title="Restart">↺</button>
+          <button type="button" id="btn-trace-talk" class="glass-circle-btn" aria-label="Say the word" title="Talk / Say word">🎙️</button>
+          <button type="button" id="btn-trace-record" class="glass-circle-btn" aria-label="Record custom voice" title="Record parent voice">⏺️</button>
           <button type="button" id="btn-trace-speak" class="glass-circle-btn" aria-label="Hear the word" title="Hear word">🔊</button>
         </div>
       </div>
@@ -149,6 +151,7 @@
             <div id="speech-target-word" class="modal-big-word"></div>
             <div id="speech-heard-text" class="speech-heard"></div>
             <div class="modal-actions">
+              <button type="button" id="btn-speech-hear" class="glass-pill-btn">🔊 Hear</button>
               <button type="button" id="btn-speech-listen" class="accent-pill-btn">🎙️ Speak Now</button>
               <button type="button" id="btn-speech-skip" class="glass-pill-btn">Skip</button>
             </div>
@@ -334,6 +337,12 @@
         <form id="add-word-form" class="parent-card add-word-form">
           <input id="new-word-input" type="text" maxlength="36" placeholder="Type a word (A–Z or 0–9)" required>
           <input id="new-word-icon" type="text" maxlength="4" placeholder="Optional emoji icon (e.g. 🐶)">
+          <div class="voice-rec-bar">
+            <button type="button" id="btn-new-word-rec" class="glass-pill-btn btn-xs">🎙️ Record Parent Voice</button>
+            <button type="button" id="btn-new-word-play" class="glass-pill-btn btn-xs" hidden>▶️ Play</button>
+            <button type="button" id="btn-new-word-clear" class="glass-pill-btn btn-xs" hidden>✕</button>
+            <span id="new-word-rec-status" class="voice-rec-status">Optional custom voice</span>
+          </div>
           <div id="new-word-error" class="form-error" hidden></div>
           <button type="submit" class="accent-pill-btn">Add Word</button>
         </form>

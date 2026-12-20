@@ -142,7 +142,8 @@
       mysteryMode: true,
       guidedStrokes: false,
       showStartDots: true,
-      requireSpokenWord: false,
+      requireSpokenWord: true,
+      preferParentVoice: true,
       autoPlaySpeech: true,
       speechRate: 0.8,
       useDyslexiaFont: false,
@@ -198,8 +199,149 @@
     return text;
   }
 
+  // MARK: - Parent Voice Store (IndexedDB + MediaRecorder, 1-to-1 with iOS AudioRecorderService)
+  const VOICE_DB_NAME = "trace_and_talk_voices_v1";
+  const VOICE_STORE = "recordings";
+  const voiceUrlCache = new Map(); // normalized word -> objectURL
+  let voiceDbPromise = null;
+  let activeVoiceAudio = null;
+
+  function normVoiceKey(text) {
+    return String(text || "").trim().toLowerCase();
+  }
+
+  function openVoiceDB() {
+    if (voiceDbPromise) return voiceDbPromise;
+    voiceDbPromise = new Promise((resolve) => {
+      if (!("indexedDB" in window)) { resolve(null); return; }
+      const req = indexedDB.open(VOICE_DB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(VOICE_STORE)) db.createObjectStore(VOICE_STORE);
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+    });
+    return voiceDbPromise;
+  }
+
+  async function hydrateVoiceCache() {
+    const db = await openVoiceDB();
+    if (!db) return;
+    const tx = db.transaction(VOICE_STORE, "readonly");
+    const store = tx.objectStore(VOICE_STORE);
+    const req = store.openCursor();
+    req.onsuccess = () => {
+      const cur = req.result;
+      if (cur) {
+        if (cur.value instanceof Blob) {
+          voiceUrlCache.set(cur.key, URL.createObjectURL(cur.value));
+        }
+        cur.continue();
+      } else {
+        updateTraceVoiceBadge();
+      }
+    };
+  }
+
+  async function saveVoiceBlob(wordText, blob) {
+    const key = normVoiceKey(wordText);
+    if (!key || !blob) return;
+    if (voiceUrlCache.has(key)) URL.revokeObjectURL(voiceUrlCache.get(key));
+    voiceUrlCache.set(key, URL.createObjectURL(blob));
+    const db = await openVoiceDB();
+    if (db) {
+      const tx = db.transaction(VOICE_STORE, "readwrite");
+      tx.objectStore(VOICE_STORE).put(blob, key);
+    }
+    updateTraceVoiceBadge();
+  }
+
+  async function deleteVoiceBlob(wordText) {
+    const key = normVoiceKey(wordText);
+    if (!key) return;
+    if (voiceUrlCache.has(key)) {
+      URL.revokeObjectURL(voiceUrlCache.get(key));
+      voiceUrlCache.delete(key);
+    }
+    const db = await openVoiceDB();
+    if (db) {
+      const tx = db.transaction(VOICE_STORE, "readwrite");
+      tx.objectStore(VOICE_STORE).delete(key);
+    }
+    updateTraceVoiceBadge();
+  }
+
+  function hasRecordedVoice(wordText) {
+    return voiceUrlCache.has(normVoiceKey(wordText));
+  }
+
+  function playRecordedVoice(wordText) {
+    const url = voiceUrlCache.get(normVoiceKey(wordText));
+    if (!url) return false;
+    try {
+      if (activeVoiceAudio) { activeVoiceAudio.pause(); activeVoiceAudio.currentTime = 0; }
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      activeVoiceAudio = new Audio(url);
+      activeVoiceAudio.play().catch(() => {});
+      return true;
+    } catch { return false; }
+  }
+
+  let activeRecorder = null;
+  let activeRecorderStream = null;
+  let activeRecorderTag = null;
+  let activeRecorderOnStop = null;
+
+  function stopAnyRecording() {
+    if (activeRecorder && activeRecorder.state !== "inactive") {
+      try { activeRecorder.stop(); } catch {}
+    }
+  }
+
+  async function startVoiceRecording(tag, onBlobReady, onError) {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === "undefined") {
+      if (onError) onError("Voice recording is not supported in this browser.");
+      return false;
+    }
+    stopAnyRecording();
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mime = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"].find((m) => MediaRecorder.isTypeSupported(m)) || "";
+      const mr = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+      const chunks = [];
+      activeRecorder = mr;
+      activeRecorderStream = stream;
+      activeRecorderTag = tag;
+      activeRecorderOnStop = onBlobReady;
+      mr.ondataavailable = (ev) => { if (ev.data && ev.data.size > 0) chunks.push(ev.data); };
+      mr.onstop = () => {
+        stream.getTracks().forEach((t) => t.stop());
+        const blob = new Blob(chunks, { type: mr.mimeType || "audio/webm" });
+        const cb = activeRecorderOnStop;
+        activeRecorder = null; activeRecorderStream = null; activeRecorderTag = null; activeRecorderOnStop = null;
+        if (cb && blob.size > 0) cb(blob);
+      };
+      mr.start();
+      return true;
+    } catch (err) {
+      if (onError) onError("Microphone permission denied.");
+      return false;
+    }
+  }
+
+  function updateTraceVoiceBadge() {
+    const speakBtn = $("btn-trace-speak");
+    if (!speakBtn || !activeWord) return;
+    const has = hasRecordedVoice(activeWord.text);
+    speakBtn.classList.toggle("has-voice-badge", has);
+    speakBtn.title = has ? "Hear recorded parent voice" : "Hear word";
+  }
+
   function speak(text, rate = state.settings.speechRate) {
-    if (!("speechSynthesis" in window) || !text) return;
+    if (!text) return;
+    if (state.settings.preferParentVoice !== false && playRecordedVoice(text)) return;
+    if (!("speechSynthesis" in window)) return;
     window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
     u.rate = Math.max(0.5, Math.min(1.0, rate));
@@ -374,6 +516,7 @@
     showView("view-tracing");
     renderBrushBar();
     setupTracingExtras();
+    updateTraceVoiceBadge();
     requestAnimationFrame(() => {
       resizeTracingCanvas();
       if (state.settings.autoPlaySpeech) speak(activeWord.text);
@@ -485,10 +628,8 @@
       recordPracticeSession(activeWord.text, 1.0, true);
       spawnTracingConfetti();
       speak(activeWord.text);
-      if (state.settings.requireSpokenWord && ("SpeechRecognition" in window || "webkitSpeechRecognition" in window)) {
-        $("speech-target-word").textContent = `"${activeWord.text}"`;
-        $("speech-heard-text").textContent = "";
-        $("speech-unlock-overlay").hidden = false;
+      if (state.settings.requireSpokenWord) {
+        openTalkOverlay(false);
       } else {
         showCelebrationCard();
       }
@@ -668,25 +809,110 @@
     tAnimId = requestAnimationFrame(frame);
   }
 
-  $("btn-trace-back").onclick = () => { showView("view-hub"); renderHub(); };
-  $("btn-trace-restart").onclick = () => resizeTracingCanvas();
+  $("btn-trace-back").onclick = () => { stopAnyRecording(); stopSpeechRecognition(); showView("view-hub"); renderHub(); };
+  $("btn-trace-restart").onclick = () => { stopSpeechRecognition(); resizeTracingCanvas(); };
   $("btn-trace-speak").onclick = () => speak(activeWord.text);
   $("btn-celeb-again").onclick = () => resizeTracingCanvas();
   $("btn-celeb-done").onclick = () => { showView("view-hub"); renderHub(); };
-  $("btn-speech-skip").onclick = () => showCelebrationCard();
-  $("btn-speech-listen").onclick = () => {
+
+  let activeSpeechRec = null;
+  let speechStandaloneMode = false;
+
+  function stopSpeechRecognition() {
+    if (activeSpeechRec) {
+      try { activeSpeechRec.stop(); } catch {}
+      activeSpeechRec = null;
+    }
+    const mic = $("speech-mic-icon");
+    if (mic) mic.classList.remove("is-listening");
+  }
+
+  function openTalkOverlay(standalone) {
+    speechStandaloneMode = !!standalone;
+    $("speech-target-word").textContent = applyCase(activeWord.text);
+    $("speech-heard-text").textContent = "Tap Speak Now and say the word!";
+    $("btn-speech-skip").textContent = standalone ? "Close" : "Skip";
+    $("speech-unlock-overlay").hidden = false;
+    startSpeechRecognition();
+  }
+
+  function startSpeechRecognition() {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) { showCelebrationCard(); return; }
-    const rec = new SR(); rec.lang = "en-US"; rec.interimResults = true;
-    $("speech-heard-text").textContent = "Listening...";
+    if (!SR) {
+      $("speech-heard-text").textContent = "Speech recognition isn't supported in this browser — tap Skip or Hear!";
+      return;
+    }
+    stopSpeechRecognition();
+    const rec = new SR();
+    rec.lang = "en-US";
+    rec.interimResults = true;
+    activeSpeechRec = rec;
+    $("speech-mic-icon").classList.add("is-listening");
+    $("speech-heard-text").textContent = "Listening... say the word!";
     rec.onresult = (ev) => {
       const spoken = Array.from(ev.results).map((r) => r[0].transcript).join(" ").toLowerCase();
       $("speech-heard-text").textContent = `Heard: "${spoken}"`;
-      if (spoken.includes(activeWord.text.toLowerCase())) { rec.stop(); showCelebrationCard(); }
+      const target = activeWord.text.toLowerCase().trim();
+      if (spoken.includes(target)) {
+        stopSpeechRecognition();
+        $("speech-heard-text").textContent = `Awesome! You said "${activeWord.text}"! 🎉`;
+        setTimeout(() => {
+          $("speech-unlock-overlay").hidden = true;
+          if (!speechStandaloneMode) showCelebrationCard();
+        }, 650);
+      }
     };
-    rec.onerror = () => { $("speech-heard-text").textContent = "Tap Speak Now or Skip"; };
-    rec.start();
+    rec.onerror = (e) => {
+      $("speech-mic-icon").classList.remove("is-listening");
+      $("speech-heard-text").textContent = e.error === "not-allowed"
+        ? "Microphone permission needed — allow mic or tap Skip."
+        : "Tap Speak Now to try again, or Skip.";
+    };
+    rec.onend = () => {
+      $("speech-mic-icon").classList.remove("is-listening");
+      activeSpeechRec = null;
+    };
+    try { rec.start(); } catch {}
+  }
+
+  $("btn-trace-talk").onclick = () => {
+    if (!activeWord) return;
+    openTalkOverlay(true);
   };
+
+  $("btn-trace-record").onclick = async () => {
+    if (!activeWord) return;
+    const btn = $("btn-trace-record");
+    if (activeRecorder && activeRecorderTag === "trace-bar") {
+      stopAnyRecording();
+      btn.classList.remove("is-recording");
+      btn.textContent = "⏺️";
+      return;
+    }
+    const wordText = activeWord.text;
+    const ok = await startVoiceRecording(
+      "trace-bar",
+      async (blob) => {
+        btn.classList.remove("is-recording");
+        btn.textContent = "⏺️";
+        await saveVoiceBlob(wordText, blob);
+        playRecordedVoice(wordText);
+      },
+      (msg) => alert(msg)
+    );
+    if (ok) {
+      btn.classList.add("is-recording");
+      btn.textContent = "⏹️";
+    }
+  };
+
+  $("btn-speech-hear").onclick = () => { if (activeWord) speak(activeWord.text); };
+  $("btn-speech-skip").onclick = () => {
+    stopSpeechRecognition();
+    $("speech-unlock-overlay").hidden = true;
+    if (!speechStandaloneMode) showCelebrationCard();
+  };
+  $("btn-speech-listen").onclick = () => startSpeechRecognition();
 
   // MARK: - 3. SHAPE TRACING MODAL
   let shapeStrokes = [], shapeCur = null, shapeColor = 0, shapeWidth = 8;
@@ -1123,6 +1349,53 @@
   }
 
   let editingListId = null;
+  let pendingNewWordBlob = null;
+  let pendingNewWordUrl = null;
+
+  function resetNewWordRecorderUI() {
+    if (pendingNewWordUrl) { URL.revokeObjectURL(pendingNewWordUrl); pendingNewWordUrl = null; }
+    pendingNewWordBlob = null;
+    $("btn-new-word-rec").classList.remove("is-recording");
+    $("btn-new-word-rec").textContent = "🎙️ Record Parent Voice";
+    $("btn-new-word-play").hidden = true;
+    $("btn-new-word-clear").hidden = true;
+    $("new-word-rec-status").textContent = "Optional custom voice";
+  }
+
+  $("btn-new-word-rec").onclick = async () => {
+    const btn = $("btn-new-word-rec");
+    if (activeRecorder && activeRecorderTag === "new-word") {
+      stopAnyRecording();
+      btn.classList.remove("is-recording");
+      btn.textContent = "🎙️ Re-record";
+      return;
+    }
+    const ok = await startVoiceRecording(
+      "new-word",
+      (blob) => {
+        if (pendingNewWordUrl) URL.revokeObjectURL(pendingNewWordUrl);
+        pendingNewWordBlob = blob;
+        pendingNewWordUrl = URL.createObjectURL(blob);
+        btn.classList.remove("is-recording");
+        btn.textContent = "🎙️ Re-record";
+        $("btn-new-word-play").hidden = false;
+        $("btn-new-word-clear").hidden = false;
+        $("new-word-rec-status").textContent = "Voice recorded ✓";
+      },
+      (msg) => { $("new-word-rec-status").textContent = msg; }
+    );
+    if (ok) {
+      btn.classList.add("is-recording");
+      btn.textContent = "⏹️ Stop";
+      $("new-word-rec-status").textContent = "Recording...";
+    }
+  };
+  $("btn-new-word-play").onclick = () => {
+    if (!pendingNewWordUrl) return;
+    new Audio(pendingNewWordUrl).play().catch(() => {});
+  };
+  $("btn-new-word-clear").onclick = resetNewWordRecorderUI;
+
   function openListDetail(listId) {
     editingListId = listId;
     const list = state.lists.find((l) => l.id === listId);
@@ -1133,10 +1406,47 @@
     $("new-word-error").hidden = true;
     const box = $("list-detail-words"); box.innerHTML = "";
     list.words.forEach((w, idx) => {
+      const hasV = hasRecordedVoice(w.text);
+      const isRecThis = activeRecorder && activeRecorderTag === `row-${w.text}`;
       const row = document.createElement("div");
       row.className = "parent-card parent-list-row";
-      row.innerHTML = `<div><strong>${w.icon || "🔤"} ${w.text}</strong></div><button type="button" class="glass-pill-btn btn-xs">🗑️</button>`;
-      row.querySelector("button").onclick = (e) => {
+      row.innerHTML = `
+        <div>
+          <strong>${w.icon || "🔤"} ${w.text}</strong>
+          ${hasV ? '<span class="voice-pill-tag">🎙️ Voice</span>' : ""}
+        </div>
+        <div class="word-row-actions">
+          ${hasV ? '<button type="button" class="glass-pill-btn btn-xs" data-act="play" title="Play recorded voice">▶️</button>' : ""}
+          <button type="button" class="glass-pill-btn btn-xs ${isRecThis ? "is-recording" : ""}" data-act="rec" title="Record parent voice">${isRecThis ? "⏹️" : "🎙️"}</button>
+          ${hasV ? '<button type="button" class="glass-pill-btn btn-xs" data-act="clear-v" title="Remove recorded voice">✕</button>' : ""}
+          <button type="button" class="glass-pill-btn btn-xs" data-act="del" title="Delete word">🗑️</button>
+        </div>`;
+      const playBtn = row.querySelector('[data-act="play"]');
+      if (playBtn) playBtn.onclick = (e) => { e.stopPropagation(); playRecordedVoice(w.text); };
+      const clearVBtn = row.querySelector('[data-act="clear-v"]');
+      if (clearVBtn) clearVBtn.onclick = async (e) => {
+        e.stopPropagation();
+        await deleteVoiceBlob(w.text);
+        openListDetail(listId);
+      };
+      row.querySelector('[data-act="rec"]').onclick = async (e) => {
+        e.stopPropagation();
+        const tag = `row-${w.text}`;
+        if (activeRecorder && activeRecorderTag === tag) {
+          stopAnyRecording();
+          return;
+        }
+        const ok = await startVoiceRecording(
+          tag,
+          async (blob) => {
+            await saveVoiceBlob(w.text, blob);
+            openListDetail(listId);
+          },
+          (msg) => alert(msg)
+        );
+        if (ok) openListDetail(listId);
+      };
+      row.querySelector('[data-act="del"]').onclick = (e) => {
         e.stopPropagation();
         list.words.splice(idx, 1); saveState(); openListDetail(listId); renderHub();
       };
@@ -1144,7 +1454,7 @@
     });
   }
 
-  $("add-word-form").onsubmit = (e) => {
+  $("add-word-form").onsubmit = async (e) => {
     e.preventDefault();
     const list = state.lists.find((l) => l.id === editingListId);
     if (!list) return;
@@ -1155,10 +1465,14 @@
       $("new-word-error").textContent = "This word is already in the list."; $("new-word-error").hidden = false; return;
     }
     list.words.unshift({ text: clean, icon });
+    if (pendingNewWordBlob) {
+      await saveVoiceBlob(clean, pendingNewWordBlob);
+      resetNewWordRecorderUI();
+    }
     $("new-word-input").value = ""; $("new-word-icon").value = "";
     saveState(); openListDetail(editingListId); renderHub();
   };
-  $("btn-list-detail-done").onclick = () => { $("modal-list-detail").hidden = true; renderParentLists(); renderHub(); };
+  $("btn-list-detail-done").onclick = () => { stopAnyRecording(); resetNewWordRecorderUI(); $("modal-list-detail").hidden = true; renderParentLists(); renderHub(); };
   $("btn-delete-list").onclick = () => {
     state.lists = state.lists.filter((l) => l.id !== editingListId);
     if (selectedCategoryId === editingListId) selectedCategoryId = null;
@@ -1204,6 +1518,7 @@
         <div class="setting-row"><div><strong>Trace-to-Reveal Mystery Mode</strong><div class="setting-sub">Foggy illustration clears as child traces.</div></div><input type="checkbox" id="set-mystery" ${s.mysteryMode ? "checked" : ""}></div>
         <div class="setting-row"><div><strong>Show numbered start dots</strong><div class="setting-sub">Shows numbered start dots on letter strokes.</div></div><input type="checkbox" id="set-dots" ${s.showStartDots ? "checked" : ""}></div>
         <div class="setting-row"><div><strong>Require child to say word to celebrate</strong><div class="setting-sub">Uses browser speech recognition after tracing.</div></div><input type="checkbox" id="set-spoken" ${s.requireSpokenWord ? "checked" : ""}></div>
+        <div class="setting-row"><div><strong>Prefer recorded Parent Voice</strong><div class="setting-sub">Plays your custom recorded voice when available.</div></div><input type="checkbox" id="set-parentvoice" ${s.preferParentVoice !== false ? "checked" : ""}></div>
         <div class="setting-row"><div><strong>Auto-play word when tracing starts</strong></div><input type="checkbox" id="set-autoplay" ${s.autoPlaySpeech ? "checked" : ""}></div>
         <div class="setting-row"><div><strong>OpenDyslexic-style wide font</strong></div><input type="checkbox" id="set-dyslexia" ${s.useDyslexiaFont ? "checked" : ""}></div>
       </div>
@@ -1215,6 +1530,7 @@
     $("set-mystery").onchange = (e) => { s.mysteryMode = e.target.checked; saveState(); };
     $("set-dots").onchange = (e) => { s.showStartDots = e.target.checked; saveState(); };
     $("set-spoken").onchange = (e) => { s.requireSpokenWord = e.target.checked; saveState(); };
+    $("set-parentvoice").onchange = (e) => { s.preferParentVoice = e.target.checked; saveState(); };
     $("set-autoplay").onchange = (e) => { s.autoPlaySpeech = e.target.checked; saveState(); };
     $("set-dyslexia").onchange = (e) => { s.useDyslexiaFont = e.target.checked; saveState(); applyTheme(); };
   }
@@ -1228,6 +1544,7 @@
   });
 
   // Boot
+  hydrateVoiceCache();
   applyTheme();
   renderHub();
 })();
