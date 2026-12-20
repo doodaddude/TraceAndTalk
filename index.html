@@ -2,237 +2,349 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Trace &amp; Talk | Draw, Speak &amp; Learn Words for iOS</title>
-  <meta name="description" content="Trace &amp; Talk turns handwriting and phonics into joyful, hands-on play for kids — featuring 590+ curated words across 23 themes, guided letter strokes, speech recognition, Personal Voice, parent recordings, and an 80-sticker creative studio.">
-  <meta name="theme-color" content="#f2edff">
-
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Trace &amp; Talk | Draw, Speak &amp; Learn Words</title>
+  <meta name="description" content="Trace &amp; Talk — full interactive word tracing, phonics speech practice, 23 themed word libraries, 80-sticker scrapbook studio, and parent dashboard right in your browser.">
+  <meta name="theme-color" content="#1e143d">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://doodaddude.github.io/TraceAndTalk/">
   <meta property="og:title" content="Trace &amp; Talk — Draw • Speak • Learn">
-  <meta property="og:description" content="Guided letter tracing, phonics speech practice, 80-sticker scrapbook studio, and parent progress insights for iOS. 100% offline, no ads, no tracking.">
+  <meta property="og:description" content="Type any word to trace instantly, explore 23 themed word sets, create pages in the 80-sticker book, and track progress — 1-to-1 with the iOS app.">
   <meta property="og:image" content="https://doodaddude.github.io/TraceAndTalk/assets/app-icon.png">
   <link rel="icon" type="image/png" href="assets/favicon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <a href="#main-heading" class="skip-link visually-hidden">Skip to main content</a>
+  <!-- Animated Ambient Mesh Background (1-to-1 with AmbientBackground in Glass.swift) -->
+  <div class="ambient-bg" aria-hidden="true"></div>
 
-  <header class="site-header">
-    <div class="container header-inner">
-      <a href="#top" class="brand" aria-label="Trace and Talk home">
-        <img src="assets/app-icon.png" alt="" width="44" height="44" class="brand-icon">
-        <span>Trace <span class="accent-violet">&amp;</span> Talk</span>
-        <span class="brand-badge">iOS</span>
-      </a>
-
-      <nav class="site-nav" aria-label="Primary">
-        <ul class="nav-list">
-          <li><a href="#features">Features</a></li>
-          <li><a href="#try-trace">Try Word Trace</a></li>
-          <li><a href="#studio">Sticker Book &amp; Parents</a></li>
-          <li><a href="support.html">Support</a></li>
-          <li><a href="privacy.html">Privacy</a></li>
-        </ul>
-        <a href="#try-trace" class="btn btn-primary btn-nav">Try Live Demo</a>
-      </nav>
-    </div>
-  </header>
-
-  <main id="top">
-    <!-- Hero Section -->
-    <section class="hero" aria-labelledby="main-heading">
-      <div class="container hero-grid">
-        <div>
-          <p class="eyebrow">
-            <span class="eyebrow-dot" aria-hidden="true"></span>
-            Built for iPhone &amp; iPad • 100% Offline Ready
-          </p>
-          <h1 id="main-heading" tabindex="-1">
-            Turn every word into <span class="accent-violet">tracing</span>, <span class="accent-ocean">speaking</span>, and <span class="accent-coral">creative play</span>.
-          </h1>
-          <p class="hero-lead">
-            <strong>Trace &amp; Talk</strong> helps young learners build handwriting confidence and phonics fluency together. Kids trace glowing bubble letters with rainbow and holiday brushes, speak words aloud to celebrate, and unwind in an 80-sticker scrapbook studio.
-          </p>
-          <div class="hero-actions">
-            <a href="#try-trace" class="btn btn-primary">Try Interactive Word Trace</a>
-            <a href="support.html" class="btn btn-ghost">Support &amp; FAQ</a>
-          </div>
-          <ul class="trust-pills" role="list">
-            <li>No Ads</li>
-            <li>No Tracking</li>
-            <li>Works Offline</li>
-            <li>4 Parent Gate Modes</li>
-            <li>OpenDyslexic Ready</li>
-          </ul>
+  <!-- 1. CHILD HUB VIEW -->
+  <div id="view-hub" class="app-view is-active">
+    <header class="glass-topbar">
+      <div class="topbar-inner">
+        <div class="brand-lockup">
+          <img src="assets/app-icon.png" alt="" width="38" height="38" class="topbar-icon">
+          <h1 class="app-title">Trace &amp; Talk</h1>
         </div>
-
-        <div class="hero-visual">
-          <div class="hero-card">
-            <img src="assets/app-icon.png" alt="Trace and Talk koala mascot app icon" width="196" height="196" class="hero-app-icon" fetchpriority="high">
-            <p class="hero-card-title">Trace &amp; Talk</p>
-            <p class="hero-card-sub">Draw • Speak • Learn</p>
-            <div class="hero-chip-row">
-              <span class="hero-chip">✨ 595+ Curated Words</span>
-              <span class="hero-chip">🎨 12 Magic Brushes</span>
-              <span class="hero-chip">⭐️ 80 Interactive Stickers</span>
+        <div class="topbar-actions">
+          <button type="button" id="btn-case" class="glass-circle-btn" aria-label="Switch letter case" title="Switch letter case">Aa</button>
+          <div class="theme-dropdown-anchor">
+            <button type="button" id="btn-theme" class="glass-circle-btn" aria-label="App UI Color Theme" aria-expanded="false" title="Theme color">
+              <span class="theme-dot-btn" id="theme-dot-preview">🎨</span>
+            </button>
+            <div id="theme-popover" class="glass-panel theme-popover" hidden>
+              <div class="popover-label">Theme</div>
+              <div id="theme-swatch-grid" class="theme-swatch-grid"></div>
             </div>
           </div>
+          <button type="button" id="btn-parent-lock" class="glass-circle-btn" aria-label="Grown-ups area" title="Grown-ups area">🔒</button>
         </div>
       </div>
-    </section>
+    </header>
 
-    <!-- Core Benefits 6-Card Grid -->
-    <section id="features" class="section section-surface" aria-labelledby="features-heading">
-      <div class="container">
-        <div class="section-header">
-          <p class="section-kicker">Everything Built In</p>
-          <h2 id="features-heading">Thoughtfully crafted for early writers &amp; growing voices</h2>
-          <p class="section-subtitle">
-            Every tool kids and parents need for joyful handwriting, speech vocalization, and creative reward play — completely private and ready offline.
-          </p>
-        </div>
+    <main class="hub-main">
+      <!-- LARGE INSTANT WORD TRACE INPUT BAR -->
+      <section class="glass-panel instant-trace-card" aria-label="Instant word tracer">
+        <div class="instant-badge">✨ INSTANT TRACE • TYPE ANY WORD</div>
+        <form id="instant-trace-form" class="instant-trace-form">
+          <label for="instant-word-input" class="visually-hidden">Type any word or number to trace</label>
+          <input id="instant-word-input" type="text" maxlength="24" autocomplete="off" spellcheck="false"
+                 placeholder="Type any word, name, or number… (e.g. koala, cat, 123)">
+          <div class="instant-form-actions">
+            <button type="button" id="instant-speak-btn" class="glass-pill-btn" aria-label="Hear typed word">🔊 Hear</button>
+            <button type="submit" class="accent-pill-btn">✏️ Trace Now</button>
+          </div>
+        </form>
+      </section>
 
-        <ul class="benefits-grid" role="list">
-          <li class="benefit-card">
-            <div class="benefit-icon icon-violet" aria-hidden="true">✍️</div>
-            <h3>Guided &amp; Free-Form Tracing</h3>
-            <p>Choose numbered start dots and directional chevrons that enforce stroke order, or switch to free-form bubble filling with live percentage progress.</p>
-          </li>
-          <li class="benefit-card">
-            <div class="benefit-icon icon-ocean" aria-hidden="true">🗣️</div>
-            <h3>Say-to-Celebrate Phonics</h3>
-            <p>After tracing a word, kids speak it aloud using speech recognition and hear their own recorded attempt played back alongside confetti celebrations.</p>
-          </li>
-          <li class="benefit-card">
-            <div class="benefit-icon icon-coral" aria-hidden="true">🎙️</div>
-            <h3>Parent Voice &amp; Personal Voice</h3>
-            <p>Record your own pronunciation for any word, or enable iOS 17+ Apple Personal Voice and adjustable phonics speech speed (0.5× to 1.0×).</p>
-          </li>
-          <li class="benefit-card">
-            <div class="benefit-icon icon-sunshine" aria-hidden="true">🎁</div>
-            <h3>Mystery Reveal &amp; Shape Tracing</h3>
-            <p>Foggy mystery pictures clear as letters are traced, numbers 1–20 include tappable counting apples, and completed words unlock bonus shape drawing.</p>
-          </li>
-          <li class="benefit-card">
-            <div class="benefit-icon icon-pink" aria-hidden="true">⭐️</div>
-            <h3>80-Sticker Scrapbook Studio</h3>
-            <p>Drag stickers off the tray or tap to paste, pinch and rotate with playful sound effects, doodle in 6 marker colors, and save pages to My Scrapbook.</p>
-          </li>
-          <li class="benefit-card">
-            <div class="benefit-icon icon-mint" aria-hidden="true">🔒</div>
-            <h3>Parent Dashboard &amp; Insights</h3>
-            <p>Protected by 4 switchable grown-up gates. Add custom word lists with spell-check, track accuracy charts and mastered words, and customize every setting.</p>
-          </li>
-        </ul>
-      </div>
-    </section>
+      <!-- HUB HOME CONTENT (when no category is selected) -->
+      <div id="hub-home">
+        <!-- Word of the Day Hero Card -->
+        <div id="wotd-container"></div>
 
-    <!-- Live Interactive Word Trace Demo -->
-    <section id="try-trace" class="section" aria-labelledby="trace-heading">
-      <div class="container">
-        <div class="section-header">
-          <p class="section-kicker">Live Interactive Demo</p>
-          <h2 id="trace-heading">Type any word and trace it right here</h2>
-          <p class="section-subtitle">
-            Type your child’s name, a sight word, or a number below, pick a magic brush, and trace with your finger or mouse to experience Trace &amp; Talk’s real stroke engine.
-          </p>
-        </div>
-
-        <div class="tracer-shell" role="region" aria-label="Interactive Word Tracer">
-          <div class="tracer-controls-top">
-            <div class="word-input-wrap">
-              <label for="trace-word-input" class="visually-hidden">Type a word to trace</label>
-              <input id="trace-word-input" type="text" value="koala" maxlength="14" autocomplete="off" spellcheck="false" placeholder="Type any word…">
-              <button type="button" class="tracer-pill-btn" id="trace-speak-btn" aria-label="Hear the word">🔊 Speak</button>
+        <!-- Double-Wide Sticker Book Hero Banner (1-to-1 with ChildHubView.swift) -->
+        <button type="button" id="btn-open-stickerbook" class="glass-panel hero-banner-card sticker-hero-card">
+          <div class="sticker-hero-badge" aria-hidden="true">⭐️</div>
+          <div class="hero-banner-copy">
+            <div class="hero-kicker-row">
+              <span class="kicker-yellow">STICKER BOOK</span>
+              <span class="kicker-muted">• 80 STICKERS ✨</span>
             </div>
-            <button type="button" class="tracer-pill-btn" id="trace-case-btn" aria-label="Switch letter case">Aa</button>
-            <button type="button" class="tracer-pill-btn is-active" id="trace-dots-btn">Start Dots: On</button>
-            <span class="coverage-badge" id="trace-coverage" aria-live="polite">0%</span>
-            <button type="button" class="tracer-pill-btn" id="trace-reset-btn">↺ Clear</button>
+            <div class="hero-banner-title">Sticker Book</div>
+            <div class="hero-banner-sub">Drag stickers, create &amp; save pages</div>
           </div>
+          <span class="hero-play-icon" aria-hidden="true">▶</span>
+        </button>
 
-          <div class="preset-row">
-            <span class="row-label">Quick words:</span>
-            <button type="button" class="tracer-pill-btn" data-preset-word="koala">🐨 koala</button>
-            <button type="button" class="tracer-pill-btn" data-preset-word="apple">🍎 apple</button>
-            <button type="button" class="tracer-pill-btn" data-preset-word="rocket">🚀 rocket</button>
-            <button type="button" class="tracer-pill-btn" data-preset-word="star">⭐ star</button>
-            <button type="button" class="tracer-pill-btn" data-preset-word="123">🔢 123</button>
-          </div>
-
-          <div class="brush-row">
-            <span class="row-label">Brush:</span>
-            <button type="button" class="tracer-pill-btn is-active" data-brush="rainbow">🌈 Rainbow</button>
-            <button type="button" class="tracer-pill-btn" data-brush="violet">🎨 Liquid Violet</button>
-            <button type="button" class="tracer-pill-btn" data-brush="glitter">✨ Glitter</button>
-            <button type="button" class="tracer-pill-btn" data-brush="slime">🧪 Slime</button>
-            <button type="button" class="tracer-pill-btn" data-brush="candy">🍬 Candy Cane</button>
-            <button type="button" class="tracer-pill-btn" data-brush="pumpkin">🎃 Pumpkins</button>
-          </div>
-
-          <div class="tracer-canvas-wrap">
-            <canvas id="trace-canvas" aria-label="Word tracing canvas"></canvas>
-            <div class="celebrate-banner" id="celebrate-banner">
-              <div class="celebrate-card">
-                <div style="font-size:2.4rem" aria-hidden="true">⭐️</div>
-                <h3>Great job!</h3>
-                <p id="celebrate-word">"koala"</p>
-                <button type="button" class="btn btn-primary btn-sm" id="celebrate-again">↺ Trace Again</button>
-              </div>
-            </div>
-          </div>
+        <!-- Explore Themes Header + Add Custom List Quick Button -->
+        <div class="section-row-header">
+          <h2 class="section-heading">Explore Themes</h2>
+          <button type="button" id="btn-quick-new-list" class="glass-pill-btn btn-xs">+ Add List</button>
         </div>
+
+        <!-- 2-Column Bento Category Grid -->
+        <div id="categories-grid" class="bento-grid"></div>
       </div>
-    </section>
 
-    <!-- Dark Keynote Showcase Band -->
-    <section id="studio" class="section section-dark" aria-labelledby="studio-heading">
-      <div class="container">
-        <div class="section-header">
-          <p class="section-kicker kicker-light">Beyond Tracing</p>
-          <h2 id="studio-heading">23 themed word libraries, seasonal holidays &amp; Sticker Book</h2>
-          <p class="section-subtitle">
-            From Numbers 1–100 and Sight Words to Dinosaur Kingdom, Outer Space, and automatic regional holiday collections — there’s always something fresh to explore.
-          </p>
+      <!-- CATEGORY DETAIL VIEW -->
+      <div id="hub-category-detail" hidden>
+        <div class="cat-detail-header">
+          <button type="button" id="btn-back-themes" class="glass-pill-btn">‹ All Themes</button>
+          <div class="cat-detail-title-wrap">
+            <span id="cat-detail-icon"></span>
+            <h2 id="cat-detail-title" class="cat-detail-title"></h2>
+          </div>
+          <button type="button" id="btn-cat-add-word" class="glass-pill-btn btn-xs">+ Word</button>
         </div>
-
-        <div class="dark-grid">
-          <article class="dark-card">
-            <span class="dark-tag">23 Preloaded Themes</span>
-            <h3>595+ Curated Words</h3>
-            <p>Numbers 1–100, School Time, Animal Friends, Ocean Wonders, Things That Go, Yummy Foods, Body &amp; Senses, Weather, Sports, Sight Words, and Seasonal Holidays.</p>
-          </article>
-          <article class="dark-card">
-            <span class="dark-tag">Creative Reward</span>
-            <h3>Sticker Book &amp; Coloring</h3>
-            <p>80 playful stickers with custom sound effects (roars, sirens, twinkles, crunches), 6-color marker studio, and multi-page Scrapbook saving.</p>
-          </article>
-          <article class="dark-card">
-            <span class="dark-tag">Grown-Up Tools</span>
-            <h3>Custom Lists &amp; Progress</h3>
-            <p>Add your child’s name or weekly spelling words with spell-check, record custom voice overrides, and view recent accuracy charts in the Parent Dashboard.</p>
-          </article>
-        </div>
+        <div id="words-grid" class="bento-grid"></div>
       </div>
-    </section>
-  </main>
 
-  <footer class="site-footer">
-    <div class="container footer-inner">
-      <p style="margin:0;">© 2026 Trace &amp; Talk • Built with care for young learners.</p>
-      <nav class="footer-links" aria-label="Footer">
-        <a href="index.html">Home</a>
+      <footer class="hub-footer">
+        <span>Trace &amp; Talk • 100% Offline in Browser</span>
+        <span class="footer-sep">•</span>
         <a href="support.html">Support &amp; FAQ</a>
+        <span class="footer-sep">•</span>
         <a href="privacy.html">Privacy Policy</a>
-        <a href="https://github.com/doodaddude/TraceAndTalk/issues" target="_blank" rel="noopener">Report an Issue</a>
+      </footer>
+    </main>
+  </div>
+
+  <!-- 2. TRACING VIEW (1-to-1 with TracingView.swift) -->
+  <div id="view-tracing" class="app-view">
+    <div class="tracing-layout">
+      <div class="tracing-topbar">
+        <button type="button" id="btn-trace-back" class="glass-circle-btn" aria-label="Back to words">‹</button>
+        <div class="glass-pill coverage-pill" id="trace-pct" aria-live="polite">0%</div>
+        <div class="tracing-top-right">
+          <button type="button" id="btn-trace-restart" class="glass-circle-btn" aria-label="Restart tracing" title="Restart">↺</button>
+          <button type="button" id="btn-trace-speak" class="glass-circle-btn" aria-label="Hear the word" title="Hear word">🔊</button>
+        </div>
+      </div>
+
+      <!-- Counting Bar (1..20) OR Mystery Card -->
+      <div id="trace-counting-bar" class="glass-panel counting-bar" hidden></div>
+      <div id="trace-mystery-card" class="glass-panel mystery-card" hidden>
+        <div class="mystery-thumb">
+          <span id="mystery-icon" class="mystery-icon"></span>
+          <div id="mystery-fog" class="mystery-fog">?</div>
+        </div>
+        <span id="mystery-text" class="mystery-text">Trace to reveal the secret picture!</span>
+      </div>
+
+      <!-- 12 Magic Brushes Picker -->
+      <div id="trace-brush-bar" class="brush-bar" role="group" aria-label="Brush style"></div>
+
+      <!-- Main Tracing Canvas -->
+      <div class="tracing-canvas-container glass-panel" id="tracing-canvas-container">
+        <canvas id="tracing-canvas"></canvas>
+
+        <!-- Speech Unlock Overlay ("Now Say: ...") -->
+        <div id="speech-unlock-overlay" class="overlay-center" hidden>
+          <div class="glass-panel modal-card">
+            <div id="speech-mic-icon" class="big-emoji-icon">🎙️</div>
+            <div class="modal-kicker">Now Say:</div>
+            <div id="speech-target-word" class="modal-big-word"></div>
+            <div id="speech-heard-text" class="speech-heard"></div>
+            <div class="modal-actions">
+              <button type="button" id="btn-speech-listen" class="accent-pill-btn">🎙️ Speak Now</button>
+              <button type="button" id="btn-speech-skip" class="glass-pill-btn">Skip</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Celebration Overlay ("Great job!") -->
+        <div id="celebration-overlay" class="overlay-center" hidden>
+          <div class="glass-panel modal-card">
+            <div class="big-emoji-icon">⭐️</div>
+            <h2 class="modal-title">Great job!</h2>
+            <div id="celeb-word" class="modal-subword"></div>
+            <button type="button" id="btn-open-shape-trace" class="accent-pill-btn" hidden></button>
+            <div class="modal-actions">
+              <button type="button" id="btn-celeb-again" class="glass-pill-btn">↺ Again</button>
+              <button type="button" id="btn-celeb-done" class="accent-pill-btn">✓ Done</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. SHAPE TRACING MODAL SHEET -->
+  <div id="modal-shape-tracing" class="fullscreen-modal" hidden>
+    <div class="ambient-bg" aria-hidden="true"></div>
+    <div class="shape-layout">
+      <div class="tracing-topbar">
+        <button type="button" id="btn-shape-close" class="glass-circle-btn" aria-label="Close">‹</button>
+        <div class="shape-title-group">
+          <div id="shape-sheet-title" class="shape-title">Trace the Shape!</div>
+          <div class="shape-sub">Follow the glowing shape</div>
+        </div>
+        <button type="button" id="btn-shape-done" class="accent-pill-btn">⭐ Done</button>
+      </div>
+      <div class="shape-canvas-wrap glass-panel">
+        <div id="shape-guide-icon" class="shape-guide-icon" aria-hidden="true"></div>
+        <canvas id="shape-canvas"></canvas>
+        <div id="shape-awesome" class="overlay-center" hidden>
+          <div class="glass-panel modal-card">
+            <div class="big-emoji-icon">✨</div>
+            <h2 class="modal-title">Awesome Tracing! 🌟</h2>
+          </div>
+        </div>
+      </div>
+      <div id="shape-marker-bar" class="glass-panel marker-bar"></div>
+    </div>
+  </div>
+
+  <!-- 4. STICKER BOOK & COLORING STUDIO VIEW (1-to-1 with StickerBookView.swift) -->
+  <div id="view-stickerbook" class="app-view">
+    <div class="sticker-layout">
+      <div class="sticker-canvas-wrap" id="sticker-canvas-wrap">
+        <canvas id="doodle-canvas"></canvas>
+        <div id="placed-stickers-layer" class="placed-stickers-layer"></div>
+
+        <!-- Sleek High-Contrast Kids Control Bar -->
+        <div class="sticker-topbar">
+          <button type="button" id="btn-sticker-back" class="white-circle-btn" aria-label="Done">‹</button>
+          <div class="mode-switcher">
+            <button type="button" id="btn-mode-stickers" class="mode-btn is-active" aria-label="Sticker Mode">⭐️</button>
+            <button type="button" id="btn-mode-draw" class="mode-btn" aria-label="Drawing Mode">🎨</button>
+          </div>
+          <div class="spacer"></div>
+          <button type="button" id="btn-sticker-undo" class="white-circle-btn" aria-label="Undo">↩️</button>
+          <button type="button" id="btn-sticker-clear" class="white-circle-btn" aria-label="Clear Canvas">🗑️</button>
+          <button type="button" id="btn-open-scrapbook" class="white-circle-btn" aria-label="Scrapbook Album">📒</button>
+        </div>
+
+        <div id="sticker-toast" class="sticker-toast" hidden></div>
+
+        <!-- Selected Sticker Quick Transform Bar -->
+        <div id="sticker-transform-bar" class="sticker-transform-bar" hidden>
+          <button type="button" data-st-act="layer" title="Toggle Layer">📚 Layer</button>
+          <button type="button" data-st-act="rotL" title="Rotate Left">↺</button>
+          <button type="button" data-st-act="rotR" title="Rotate Right">↻</button>
+          <button type="button" data-st-act="bigger" title="Bigger">＋</button>
+          <button type="button" data-st-act="smaller" title="Smaller">－</button>
+          <button type="button" data-st-act="delete" class="danger-btn" title="Remove">🗑️</button>
+        </div>
+      </div>
+
+      <!-- Bottom Sticker Tray OR Coloring Bar -->
+      <div class="glass-panel sticker-bottom-panel" id="sticker-tray-panel">
+        <div id="sticker-cat-pills" class="sticker-cat-pills"></div>
+        <div id="sticker-tray-row" class="sticker-tray-row"></div>
+      </div>
+      <div class="glass-panel marker-bar" id="sticker-color-panel" hidden></div>
+    </div>
+    <div id="floating-drag-sticker" class="floating-drag-sticker" hidden></div>
+  </div>
+
+  <!-- 5. SCRAPBOOK LIBRARY MODAL -->
+  <div id="modal-scrapbook" class="fullscreen-modal" hidden>
+    <div class="ambient-bg" aria-hidden="true"></div>
+    <div class="scrapbook-layout">
+      <div class="tracing-topbar">
+        <button type="button" id="btn-scrapbook-close" class="glass-pill-btn">Close</button>
+        <h2 class="scrapbook-title">My Scrapbook 📒</h2>
+        <div class="scrapbook-top-actions">
+          <button type="button" id="btn-scrapbook-save" class="glass-pill-btn">Save</button>
+          <button type="button" id="btn-scrapbook-new" class="accent-pill-btn">+ New Page</button>
+        </div>
+      </div>
+      <div id="scrapbook-grid" class="scrapbook-grid"></div>
+    </div>
+  </div>
+
+  <!-- 6. PARENT GATE VIEW (1-to-1 with ParentGateView.swift) -->
+  <div id="view-parent-gate" class="app-view">
+    <div class="gate-layout" id="gate-shake-box">
+      <div class="gate-top-row">
+        <button type="button" id="btn-gate-switch" class="glass-pill-btn">🎛️ Switch Challenge</button>
+      </div>
+      <div class="big-emoji-icon">🛡️</div>
+      <h2 class="modal-title">Grown-ups only</h2>
+      <div id="gate-challenge-body" class="gate-body"></div>
+      <button type="button" id="btn-gate-cancel" class="glass-pill-btn">❌ Back to Kids' Mode</button>
+    </div>
+  </div>
+
+  <!-- 7. PARENT DASHBOARD VIEW (1-to-1 with ParentDashboardView.swift & SettingsView.swift) -->
+  <div id="view-parent-dashboard" class="app-view">
+    <div class="parent-shell">
+      <header class="parent-header">
+        <h2 id="parent-tab-title">Word Lists</h2>
+        <button type="button" id="btn-parent-done" class="parent-done-btn">Done</button>
+      </header>
+
+      <div class="parent-content">
+        <!-- Tab 1: Word Lists -->
+        <section id="parent-tab-words" class="parent-pane">
+          <div class="parent-actions-row">
+            <button type="button" id="btn-parent-new-list" class="accent-pill-btn">+ New List</button>
+          </div>
+          <div id="parent-lists-container" class="parent-card-list"></div>
+        </section>
+
+        <!-- Tab 2: Insights -->
+        <section id="parent-tab-insights" class="parent-pane" hidden>
+          <div class="insights-stats-card">
+            <div class="stat-col">
+              <div id="stat-mastered" class="stat-big">0/0</div>
+              <div class="stat-label">Words mastered</div>
+            </div>
+            <div class="stat-divider"></div>
+            <div class="stat-col">
+              <div id="stat-accuracy" class="stat-big">0%</div>
+              <div class="stat-label">Avg. accuracy</div>
+            </div>
+          </div>
+          <div class="parent-section-title">RECENT ACCURACY</div>
+          <div class="parent-card chart-card">
+            <canvas id="insights-chart" height="160"></canvas>
+          </div>
+          <div class="parent-section-title">PRACTICE HISTORY</div>
+          <div id="insights-history-list" class="parent-card-list"></div>
+        </section>
+
+        <!-- Tab 3: Settings -->
+        <section id="parent-tab-settings" class="parent-pane" hidden>
+          <div id="parent-settings-form"></div>
+        </section>
+      </div>
+
+      <nav class="parent-tabbar" aria-label="Parent Dashboard Tabs">
+        <button type="button" class="parent-tab-btn is-active" data-parent-tab="words">📖<span>Words</span></button>
+        <button type="button" class="parent-tab-btn" data-parent-tab="insights">📊<span>Insights</span></button>
+        <button type="button" class="parent-tab-btn" data-parent-tab="settings">⚙️<span>Settings</span></button>
       </nav>
     </div>
-  </footer>
+  </div>
 
-  <script src="tracer.js" defer></script>
+  <!-- 8. LIST DETAIL MODAL (Add/Delete words inside a list) -->
+  <div id="modal-list-detail" class="fullscreen-modal" hidden>
+    <div class="parent-shell">
+      <header class="parent-header">
+        <h2 id="list-detail-title">List</h2>
+        <button type="button" id="btn-list-detail-done" class="parent-done-btn">Done</button>
+      </header>
+      <div class="parent-content">
+        <div class="parent-section-title">ADD A WORD</div>
+        <form id="add-word-form" class="parent-card add-word-form">
+          <input id="new-word-input" type="text" maxlength="36" placeholder="Type a word (A–Z or 0–9)" required>
+          <input id="new-word-icon" type="text" maxlength="4" placeholder="Optional emoji icon (e.g. 🐶)">
+          <div id="new-word-error" class="form-error" hidden></div>
+          <button type="submit" class="accent-pill-btn">Add Word</button>
+        </form>
+        <div id="list-detail-count" class="parent-section-title">WORDS</div>
+        <div id="list-detail-words" class="parent-card-list"></div>
+        <button type="button" id="btn-delete-list" class="danger-full-btn">🗑️ Delete Word Category</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="preloaded-data.js"></script>
+  <script src="app.js"></script>
 </body>
 </html>
